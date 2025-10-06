@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Cryptocurrency Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #00ffcc;
+    }
+    #cryptoTable {
+      width: 90%;
+      margin: 20px auto;
+      border-collapse: collapse;
+      background: #1a1a1a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    #cryptoTable th, #cryptoTable td {
+      padding: 12px;
+      border-bottom: 1px solid #333;
+    }
+    #cryptoTable th {
+      background-color: #222;
+    }
+    .green {
+      color: #00ff66;
+    }
+    .red {
+      color: #ff3333;
+    }
+    button {
+      background-color: #00ffcc;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background-color: #00cc99;
+    }
+    .timestamp {
+      margin-top: 10px;
+      font-size: 0.9em;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <h1>💰 Live Cryptocurrency Tracker</h1>
+  <table id="cryptoTable">
+    <thead>
+      <tr>
+        <th>Coin</th>
+        <th>Symbol</th>
+        <th>Price (USD)</th>
+        <th>24h Change (%)</th>
+      </tr>
+    </thead>
+    <tbody id="cryptoBody">
+      <tr><td colspan="4">Loading data...</td></tr>
+    </tbody>
+  </table>
+  <button id="refreshBtn">🔄 Refresh Now</button>
+  <div class="timestamp" id="lastUpdated">Last updated: --</div>
+
+  <script>
+    const API_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,dogecoin,cardano";
+    const cryptoBody = document.getElementById("cryptoBody");
+    const lastUpdatedEl = document.getElementById("lastUpdated");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    let previousData = {};
+
+    // Function to fetch crypto data
+    async function fetchCrypto() {
+      try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+
+        cryptoBody.innerHTML = "";
+
+        data.forEach(coin => {
+          const prevPrice = previousData[coin.id]?.price || coin.current_price;
+          const priceChangeClass = coin.current_price > prevPrice ? "green" :
+                                   coin.current_price < prevPrice ? "red" : "";
+
+          const row = `
+            <tr>
+              <td>${coin.name}</td>
+              <td>${coin.symbol.toUpperCase()}</td>
+              <td class="${priceChangeClass}">$${coin.current_price.toLocaleString()}</td>
+              <td class="${coin.price_change_percentage_24h >= 0 ? 'green' : 'red'}">
+                ${coin.price_change_percentage_24h.toFixed(2)}%
+              </td>
+            </tr>
+          `;
+          cryptoBody.insertAdjacentHTML("beforeend", row);
+
+          previousData[coin.id] = { price: coin.current_price };
+        });
+
+        const now = new Date();
+        lastUpdatedEl.textContent = "Last updated: " + now.toLocaleTimeString();
+      } catch (error) {
+        cryptoBody.innerHTML = `<tr><td colspan="4" class="red">Error fetching data</td></tr>`;
+        console.error("Error fetching crypto data:", error);
+      }
+    }
+
+    // Initial fetch
+    fetchCrypto();
+
+    // Set interval to auto-refresh every 10 seconds
+    const interval = setInterval(fetchCrypto, 10000);
+
+    // Manual refresh button
+    refreshBtn.addEventListener("click", fetchCrypto);
+
+    // Cleanup on page unload
+    window.addEventListener("beforeunload", () => clearInterval(interval));
+  </script>
+</body>
+</html>
